@@ -69,6 +69,29 @@ teardown() {
     assert_stderr --partial "since=60h0m0s"
 }
 
+@test "cscli decisions list, only show the matching decisions of an alert" {
+    rune -0 cscli decisions import -i - --format values <<-EOT
+	1.2.3.4
+	9.9.9.9
+	10.2.3.0/24
+	EOT
+
+    rune -0 cscli decisions list --ip 1.2.3.4 -o json
+    rune -0 jq -c '[.[].decisions[].value]' <(output)
+    assert_json '["1.2.3.4"]'
+
+    rune -0 cscli decisions list --ip 10.2.3.4 -o json
+    rune -0 jq -c '[.[].decisions[].value]' <(output)
+    assert_json '["10.2.3.0/24"]'
+
+    rune -0 cscli decisions list --range 10.2.0.0/16 --contained -o json
+    rune -0 jq -c '[.[].decisions[].value]' <(output)
+    assert_json '["10.2.3.0/24"]'
+
+    rune -0 cscli decisions list --ip 5.5.5.5 -o json
+    assert_json '[]'
+}
+
 @test "cscli decisions import" {
     # required input
     rune -1 cscli decisions import

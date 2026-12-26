@@ -201,6 +201,11 @@ func (cli *cliDecisions) list(ctx context.Context, filter apiclient.AlertsListOp
 		return fmt.Errorf("unable to retrieve decisions: %w", err)
 	}
 
+	*alerts, err = filterDecisions(*alerts, contained != nil && *contained, filter.IPEquals, filter.RangeEquals)
+	if err != nil {
+		return fmt.Errorf("unable to filter decisions: %w", err)
+	}
+
 	err = cli.decisionsToTable(alerts, printMachine)
 	if err != nil {
 		return fmt.Errorf("unable to print decisions: %w", err)
