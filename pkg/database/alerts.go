@@ -910,45 +910,6 @@ func (c *Client) QueryAlertWithFilter(ctx context.Context, filter map[string][]s
 	return ret, nil
 }
 
-func (c *Client) DeleteAlertGraphBatch(ctx context.Context, alertItems []*ent.Alert) (int, error) {
-	idList := make([]int, 0)
-	for _, alert := range alertItems {
-		idList = append(idList, alert.ID)
-	}
-
-	_, err := c.Ent.Event.Delete().
-		Where(event.HasOwnerWith(alert.IDIn(idList...))).Exec(ctx)
-	if err != nil {
-		c.Log.Warningf("DeleteAlertGraphBatch : %s", err)
-		return 0, fmt.Errorf("alert graph delete batch events: %w", DeleteFail)
-	}
-
-	_, err = c.Ent.Meta.Delete().
-		Where(meta.HasOwnerWith(alert.IDIn(idList...))).Exec(ctx)
-	if err != nil {
-		c.Log.Warningf("DeleteAlertGraphBatch : %s", err)
-		return 0, fmt.Errorf("alert graph delete batch meta: %w", DeleteFail)
-	}
-
-	_, err = c.Ent.Decision.Delete().
-		Where(decision.HasOwnerWith(alert.IDIn(idList...))).Exec(ctx)
-	if err != nil {
-		c.Log.Warningf("DeleteAlertGraphBatch : %s", err)
-		return 0, fmt.Errorf("alert graph delete batch decisions: %w", DeleteFail)
-	}
-
-	deleted, err := c.Ent.Alert.Delete().
-		Where(alert.IDIn(idList...)).Exec(ctx)
-	if err != nil {
-		c.Log.Warningf("DeleteAlertGraphBatch : %s", err)
-		return deleted, fmt.Errorf("alert graph delete batch: %w", DeleteFail)
-	}
-
-	c.Log.Debug("Done batch delete alerts")
-
-	return deleted, nil
-}
-
 func (c *Client) DeleteAlertGraph(ctx context.Context, alertItem *ent.Alert) error {
 	// delete the associated events
 	_, err := c.Ent.Event.Delete().
